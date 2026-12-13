@@ -13,6 +13,13 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {
+      "KLayout.Render": null
+    }
+  },
+
   "PL_TARGET_DENSITY_PCT": 50,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
@@ -117,10 +124,7 @@
       ]
     }
   },
-  "ROUTING_OBSTRUCTIONS": [
-    "Metal2 1018 409.5 1280 411.5",
-    "Metal2 1018 918.5 1280 920.6"
-  ],
+  "ROUTING_OBSTRUCTIONS": [],
   "PDN_MACRO_CONNECTIONS": [
   "u_sram_.* VPWR VGND vdd vss"
   ],

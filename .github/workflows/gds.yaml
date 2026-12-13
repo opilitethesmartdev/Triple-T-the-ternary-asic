@@ -22,14 +22,18 @@ jobs:
           pdk: gf180mcuD
 
       - name: Add artwork and regenerate OASIS
+        if: always() && hashFiles('tt_submission/tt_um_triple_t_devEclipse2.gds') != ''
         run: |
+          set -e
           python3 -m venv "$RUNNER_TEMP/artwork"
           "$RUNNER_TEMP/artwork/bin/pip" install --quiet gdstk pillow
           "$RUNNER_TEMP/artwork/bin/python" scripts/siliart.py \
             --chip tt_submission/tt_um_triple_t_devEclipse2.gds \
-            --out-gds tt_submission/tt_um_triple_t_devEclipse2.gds \
+            --out-gds "$RUNNER_TEMP/tt_um_triple_t_devEclipse2_artwork.gds" \
             --offset-x 16.320 \
             --offset-y 0.0
+          cp "$RUNNER_TEMP/tt_um_triple_t_devEclipse2_artwork.gds" \
+            tt_submission/tt_um_triple_t_devEclipse2.gds
           python3 - <<'PY'
           import klayout.db as db
 
@@ -39,7 +43,8 @@ jobs:
           layout.write('tt_submission/tt_um_triple_t_devEclipse2.oas')
           PY
 
-      - name: Render GDS preview with artwork
+      - name: Render GDS preview (including partial GDS after failure)
+        if: always() && hashFiles('tt_submission/tt_um_triple_t_devEclipse2.gds') != ''
         env:
           GDS_PATH: tt_submission/tt_um_triple_t_devEclipse2.gds
         run: |
@@ -47,18 +52,22 @@ jobs:
           ./tt/tt_tool.py --create-png --pdk gf180mcuD
           test -s gds_render.png
 
-      - name: Publish GDS preview with artwork
+      - name: Publish GDS preview
+        if: always() && hashFiles('gds_render.png') != ''
         uses: actions/upload-artifact@v7
         with:
           name: gds_render
           overwrite: true
+          if-no-files-found: warn
           path: gds_render.png
 
-      - name: Publish corrected submission
+      - name: Publish submission (including partial outputs)
+        if: always() && hashFiles('tt_submission/**') != ''
         uses: actions/upload-artifact@v7
         with:
           name: tt_submission
           overwrite: true
+          if-no-files-found: warn
           path: |
             src/*
             docs/*
