@@ -234,9 +234,8 @@ clock_addr_wall u_wall (
     wire [7:0] ms0o0, ms0o1, ms1o0, ms1o1, ss0o0, ss0o1, ss1o0, ss1o1;
     wire spud_o_unused;
 
-
     t3_harness u_harness (
-        .clk     (clk_div2),
+        .clk     (clk_div4),
         .rst_n   (sys_rst_n && select_design), // Held in reset when Triple-T is active (select_design == 0)
         .ui_in   (ui_in),
         .uo_out  (spud_uo_out),
