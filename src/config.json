@@ -138,7 +138,7 @@
   "EXTRA_EXCLUDED_CELLS": [
     "gf180mcu_fd_sc_mcu7t5v0__dly*"
   ],
-  "MAGIC_DRC_USE_GDS": false,
+  "MAGIC_DRC_USE_GDS": true,
   "MAGIC_GDS_FLATGLOB": [
     "*$$*",
     "M1_N*",

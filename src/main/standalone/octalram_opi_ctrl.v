@@ -113,7 +113,7 @@ module octalram_opi_ctrl #(
                         rw_reg       <= rw;
                         short_2b_reg <= short_2b; //latch if it's a 3 word or 1 word 
                         addr_reg     <= addr_in;  //latch address to prevent it from running away
-                        if (!rw) data_shift <= data_in; // if rw is 0, its a write. use la data
+                        // Write payload is captured in S_CS_SETUP after request acceptance.
                         opi_cs_n     <= 1'b0;
                         state        <= S_CS_SETUP;
                     end
@@ -124,6 +124,11 @@ module octalram_opi_ctrl #(
                 //you are chip selected!
                 //not big soup rice
                 S_CS_SETUP: begin
+                    // The bridge holds opi_wdata until the transaction is consumed.
+                    // Capture the write payload in the first setup cycle instead of
+                    // putting the 48-bit data-shift load on the req-to-D critical path.
+                    if (!rw_reg && phase == 2'd0)
+                        data_shift <= data_in;
                     opi_sio_oe  <= 1'b1;
                     opi_sio_out <= rw_reg ? CMD_MEM_READ : CMD_MEM_WRITE;
                     if (phase == 2'd3) begin

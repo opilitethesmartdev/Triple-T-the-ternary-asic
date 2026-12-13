@@ -27,7 +27,7 @@ jobs:
           set -e
           python3 -m venv "$RUNNER_TEMP/artwork"
           "$RUNNER_TEMP/artwork/bin/pip" install --quiet gdstk pillow
-          "$RUNNER_TEMP/artwork/bin/python" scripts/siliart.py \
+          "$RUNNER_TEMP/artwork/bin/python" src/siliart.py \
             --chip tt_submission/tt_um_triple_t_devEclipse2.gds \
             --out-gds "$RUNNER_TEMP/tt_um_triple_t_devEclipse2_artwork.gds" \
             --offset-x 16.320 \
@@ -43,13 +43,37 @@ jobs:
           layout.write('tt_submission/tt_um_triple_t_devEclipse2.oas')
           PY
 
-      - name: Render GDS preview (including partial GDS after failure)
-        if: always() && hashFiles('tt_submission/tt_um_triple_t_devEclipse2.gds') != ''
-        env:
-          GDS_PATH: tt_submission/tt_um_triple_t_devEclipse2.gds
+      - name: Render GDS preview (including partial streamout after failure)
+        if: always()
         run: |
+          set -euo pipefail
+
+          GDS_TO_RENDER=""
+          if [[ -s tt_submission/tt_um_triple_t_devEclipse2.gds ]]; then
+            # Successful Tiny Tapeout submission (with artwork, when available).
+            GDS_TO_RENDER="tt_submission/tt_um_triple_t_devEclipse2.gds"
+          else
+            # The composite action does not create tt_submission if LibreLane fails.
+            # Recover a streamed-out GDS directly from the LibreLane run directory.
+            for candidate in \
+              runs/wokwi/final/gds/*.gds \
+              runs/wokwi/final/mag_gds/*.gds \
+              runs/wokwi/final/klayout_gds/*.gds; do
+              if [[ -s "$candidate" ]]; then
+                GDS_TO_RENDER="$candidate"
+                break
+              fi
+            done
+          fi
+
+          if [[ -z "$GDS_TO_RENDER" ]]; then
+            echo "No GDS streamout exists; there is nothing to render."
+            exit 0
+          fi
+
+          echo "Rendering GDS preview from: $GDS_TO_RENDER"
           rm -f gds_render.png
-          ./tt/tt_tool.py --create-png --pdk gf180mcuD
+          GDS_PATH="$GDS_TO_RENDER" ./tt/tt_tool.py --create-png --pdk gf180mcuD
           test -s gds_render.png
 
       - name: Publish GDS preview
@@ -60,6 +84,15 @@ jobs:
           overwrite: true
           if-no-files-found: warn
           path: gds_render.png
+
+      - name: Publish partial GDS streamouts
+        if: always() && hashFiles('runs/wokwi/final/**/*.gds') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: gds_streamouts
+          overwrite: true
+          if-no-files-found: warn
+          path: runs/wokwi/final/**/*.gds
 
       - name: Publish submission (including partial outputs)
         if: always() && hashFiles('tt_submission/**') != ''
